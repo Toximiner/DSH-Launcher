@@ -9,6 +9,8 @@ The `## [X.Y.Z]` section becomes the description of the `vX.Y.Z` GitHub release.
 
 <!-- сюда дописать изменения для следующего релиза (### Добавлено / Изменено / Исправлено) -->
 
+## [1.18.9] — 2026-12-06
+
 ### Changed
 
 - Internal: updated Electron to 45.6.0 — backported security fixes from Chromium, ANGLE, V8, etc. (the app runtime, shipped in the `.deb`).
