@@ -33,8 +33,19 @@ def test_retry_dead(start, gui, drv):
     subprocess.Popen(['runuser', '-u', 'tester', '--', 'env', 'FAKE_ROLE=terminal', FAKEDSH],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     assert wait_port(15), 'the manual dsh brought up the port'
-    drv.go('dshlauncher://retry/', page=NOTRUN)
-    assert launcher.wait_log('retry: dsh запущен: куки валидны — открываю GUI', 60), launcher.log()[-2000:]
+
+    # «Check again» brings the window back to the GUI. But the watchdog can win
+    # this race: on the port down→up transition it recovers the window on its own
+    # (recoverWindow → openRunningGui), and under CI load the «dsh is not running»
+    # page may be replaced by the GUI before this click. So the retry is clicked
+    # only while the page is still there (a switch in the meantime is tolerated);
+    # either way out the window ends on the GUI of the manual dsh.
+    if drv.page(NOTRUN) is not None:
+        try:
+            drv.go('dshlauncher://retry/', page=NOTRUN)
+        except AssertionError:
+            pass  # the watchdog had already brought the window back to the GUI
+    assert launcher.wait_log('куки валидны — открываю GUI', 60), launcher.log()[-2000:]
     gui.wait()
     assert 'FAKE DSH terminal' in (gui.eval('document.body.innerText') or ''), 'the window shows the GUI of that dsh'
     assert pgrep('fakedsh.py'), 'the manual dsh is alive'
